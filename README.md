@@ -6,7 +6,9 @@ SchemaGuard is a lightweight, privacy-first command-line utility for determinist
 
 SchemaGuard is an active open-source MVP. The core inspection workflow is implemented and the project is now being refined incrementally for easier installation, clearer CLI usage, better desktop presentation, and straightforward reuse from Python applications.
 
-Current focus: improving the installation and first-run experience. The next approved development focus is CLI usability and error clarity.
+Current focus: release validation, presentation, and final usability polish.
+
+See [CHANGELOG.md](CHANGELOG.md) for the current release history.
 
 ## Current capabilities
 
