@@ -146,3 +146,27 @@ def test_reports_deterministic_finding_for_table_without_primary_key(tmp_path):
     assert result.findings[0].severity == "warning"
     assert result.findings[0].table == "notes"
 
+
+def test_handles_quoted_identifiers_and_without_rowid_tables(tmp_path):
+    path = tmp_path / "edge-cases.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute(
+                '''CREATE TABLE "odd'name" ("part one" TEXT, "part two" INTEGER,
+                   PRIMARY KEY ("part one", "part two")) WITHOUT ROWID'''
+            )
+
+    result = DatabaseInspector(path).inspect()
+    assert result.tables[0].name == "odd'name"
+    assert [column.name for column in result.tables[0].columns] == ["part one", "part two"]
+    assert [column.primary_key_position for column in result.tables[0].columns] == [1, 2]
+    assert result.findings == ()
+
+
+def test_rejects_malformed_sqlite_file(tmp_path):
+    path = tmp_path / "not-sqlite.sqlite"
+    path.write_bytes(b"not a SQLite database")
+
+    with pytest.raises(InspectionError, match="Unable to inspect SQLite database"):
+        DatabaseInspector(path).inspect()
+
