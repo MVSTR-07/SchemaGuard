@@ -1,0 +1,106 @@
+import json
+import sqlite3
+from contextlib import closing
+
+import pytest
+
+from schemaguard.cli import main
+from schemaguard.inspector import DatabaseInspector, InspectionError
+
+
+@pytest.fixture
+def database(tmp_path):
+    path = tmp_path / "sample.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.executescript(
+                """
+                PRAGMA foreign_keys = ON;
+                CREATE TABLE authors (id INTEGER PRIMARY KEY, name TEXT NOT NULL);
+                CREATE TABLE books (
+                    author_id INTEGER NOT NULL,
+                    edition INTEGER NOT NULL DEFAULT 1,
+                    title TEXT,
+                    PRIMARY KEY (author_id, edition),
+                    FOREIGN KEY (author_id) REFERENCES authors(id) ON DELETE CASCADE
+                );
+                CREATE INDEX books_title_idx ON books(title);
+                CREATE VIEW book_titles AS SELECT title FROM books;
+                """
+            )
+    return path
+
+
+def test_discovers_schema_metadata(database):
+    result = DatabaseInspector(database).inspect()
+    assert [table.name for table in result.tables] == ["authors", "books"]
+    assert [view.name for view in result.views] == ["book_titles"]
+
+    books = result.tables[1]
+    assert [(column.name, column.primary_key_position) for column in books.columns] == [
+        ("author_id", 1), ("edition", 2), ("title", 0)
+    ]
+    assert books.foreign_keys[0].referenced_table == "authors"
+    assert books.foreign_keys[0].on_delete == "CASCADE"
+    assert any(index.name == "books_title_idx" and index.columns == ("title",) for index in books.indexes)
+    assert result.integrity.passed is True
+    assert result.integrity.integrity_check == ("ok",)
+    assert result.integrity.foreign_key_violations == ()
+
+
+def test_can_run_integrity_checks_without_schema_discovery(database):
+    result = DatabaseInspector(database).inspect_integrity()
+    assert result.passed is True
+    assert result.integrity_check == ("ok",)
+
+
+def test_reports_foreign_key_violations_without_modifying_database(tmp_path):
+    path = tmp_path / "invalid.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.executescript(
+                """
+                PRAGMA foreign_keys = OFF;
+                CREATE TABLE parent (id INTEGER PRIMARY KEY);
+                CREATE TABLE child (parent_id INTEGER REFERENCES parent(id));
+                INSERT INTO child VALUES (999);
+                """
+            )
+
+    result = DatabaseInspector(path).inspect()
+    assert result.integrity.passed is False
+    assert result.integrity.integrity_check == ("ok",)
+    assert result.integrity.foreign_key_violations[0].table == "child"
+    assert result.integrity.foreign_key_violations[0].referenced_table == "parent"
+
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM child").fetchone()[0] == 1
+
+
+def test_missing_database_is_rejected_without_creating_file(tmp_path):
+    path = tmp_path / "missing.sqlite"
+    with pytest.raises(InspectionError):
+        DatabaseInspector(path).inspect()
+    assert not path.exists()
+
+
+def test_cli_outputs_structured_json(database, capsys):
+    assert main([str(database)]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["tables"][0]["name"] == "authors"
+    assert payload["views"][0]["name"] == "book_titles"
+    assert payload["integrity"]["integrity_check"] == ["ok"]
+    assert payload["integrity"]["foreign_key_violations"] == []
+
+
+def test_cli_reports_integrity_failure(database, capsys):
+    with closing(sqlite3.connect(database)) as connection:
+        with connection:
+            connection.execute("PRAGMA foreign_keys = OFF")
+            connection.execute("INSERT INTO books(author_id, edition, title) VALUES (999, 1, 'orphan')")
+
+    assert main([str(database)]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["integrity"]["foreign_key_violations"][0]["table"] == "books"
+    assert payload["integrity"]["foreign_key_violations"][0]["referenced_table"] == "authors"
+
