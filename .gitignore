@@ -6,3 +6,23 @@ build/
 dist/
 *.egg-info/
 
+# Local databases and inspection artifacts
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-journal
+*.sqlite-wal
+*.sqlite-shm
+reports/
+audit-output/
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Local tooling state
+.vscode/settings.json
+
