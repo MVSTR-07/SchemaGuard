@@ -19,12 +19,37 @@ Automated tests run through GitHub Actions on Python 3.12 and 3.13.
 
 It does not execute arbitrary SQL, expose row contents, modify databases, or require AI services. Integrity checks report SQLite's deterministic findings; they do not repair databases.
 
-## Development
+## Quick start
+
+SchemaGuard requires Python 3.12 or newer. The runtime has no third-party dependencies.
 
 ```powershell
-python -m pytest
-python -m schemaguard path\to\database.sqlite
-python -m schemaguard path\to\database.sqlite --integrity-only
+git clone https://github.com/MVSTR-07/SchemaGuard.git
+cd SchemaGuard
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+python -m pip install --upgrade pip
+python -m pip install -e ".[test]"
+```
+
+If `python` is not available on Windows, use `py -3` in the commands above.
+
+Inspect a database:
+
+```powershell
+schemaguard path\to\database.sqlite
+```
+
+Run only the integrity checks:
+
+```powershell
+schemaguard path\to\database.sqlite --integrity-only
+```
+
+Run the automated tests:
+
+```powershell
+python -m pytest -q
 ```
 
 ### Optional visual interface

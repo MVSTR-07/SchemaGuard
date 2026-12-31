@@ -6,6 +6,7 @@ build-backend = "setuptools.build_meta"
 name = "schemaguard"
 version = "0.1.0"
 description = "Privacy-first, read-only SQLite schema inspection utility."
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = []
 
