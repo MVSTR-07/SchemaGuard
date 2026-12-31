@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import tkinter as tk
-from dataclasses import asdict
 from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
@@ -18,7 +17,9 @@ class SchemaGuardApp(ttk.Frame):
         super().__init__(master, padding=12)
         self.master = master
         self.master.title("SchemaGuard - SQLite Inspector")
-        self.master.minsize(900, 600)
+        self.master.geometry("980x680")
+        self.master.minsize(640, 460)
+        self.master.resizable(True, True)
         self._result = None
         self._configure_style()
         self._build_widgets()
@@ -27,20 +28,32 @@ class SchemaGuardApp(ttk.Frame):
         style = ttk.Style(self.master)
         if "clam" in style.theme_names():
             style.theme_use("clam")
-        style.configure("Header.TLabel", font=("Segoe UI", 18, "bold"))
-        style.configure("Subtitle.TLabel", foreground="#5f6368")
-        style.configure("Status.TLabel", padding=(8, 5), foreground="#1f2937")
-        style.configure("Success.Status.TLabel", padding=(8, 5), foreground="#137333")
-        style.configure("Warning.Status.TLabel", padding=(8, 5), foreground="#9a6700")
-        style.configure("Error.Status.TLabel", padding=(8, 5), foreground="#b3261e")
-        style.configure("Treeview", rowheight=28)
-        style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"))
+        background = "#e5e7eb"
+        surface = "#f3f4f6"
+        text = "#1f2937"
+        muted = "#5f6368"
+        self.master.configure(background=background)
+        style.configure("App.TFrame", background=background)
+        style.configure("Surface.TFrame", background=surface)
+        style.configure("Header.TLabel", background=background, foreground=text, font=("Segoe UI", 18, "bold"))
+        style.configure("Subtitle.TLabel", background=background, foreground=muted)
+        style.configure("Status.TLabel", background=background, foreground=text, padding=(8, 5))
+        style.configure("Success.Status.TLabel", background=background, foreground="#137333", padding=(8, 5))
+        style.configure("Warning.Status.TLabel", background=background, foreground="#9a6700", padding=(8, 5))
+        style.configure("Error.Status.TLabel", background=background, foreground="#b3261e", padding=(8, 5))
+        style.configure("TButton", padding=(10, 6))
+        style.configure("TNotebook", background=background, borderwidth=0)
+        style.configure("TNotebook.Tab", padding=(12, 7))
+        style.configure("Treeview", background=surface, fieldbackground=surface, foreground=text, rowheight=28)
+        style.map("Treeview", background=[("selected", "#c7d2fe")], foreground=[("selected", text)])
+        style.configure("Treeview.Heading", background="#d1d5db", foreground=text, font=("Segoe UI", 10, "bold"))
 
     def _build_widgets(self) -> None:
         self.columnconfigure(0, weight=1)
         self.rowconfigure(3, weight=1)
 
-        header = ttk.Frame(self)
+        self.configure(style="App.TFrame")
+        header = ttk.Frame(self, style="App.TFrame")
         header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         ttk.Label(header, text="SchemaGuard", style="Header.TLabel").pack(anchor="w")
         ttk.Label(
@@ -49,9 +62,9 @@ class SchemaGuardApp(ttk.Frame):
             style="Subtitle.TLabel",
         ).pack(anchor="w", pady=(2, 0))
 
-        path_frame = ttk.Frame(self)
+        path_frame = ttk.Frame(self, style="App.TFrame")
         path_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
-        path_frame.columnconfigure(0, weight=1)
+        path_frame.columnconfigure(0, weight=1, minsize=120)
         self.path_var = tk.StringVar()
         ttk.Entry(path_frame, textvariable=self.path_var).grid(
             row=0, column=0, sticky="ew", padx=(0, 6)
@@ -61,17 +74,18 @@ class SchemaGuardApp(ttk.Frame):
         )
         ttk.Button(path_frame, text="Inspect", command=self._inspect).grid(row=0, column=2)
 
-        action_frame = ttk.Frame(self)
+        action_frame = ttk.Frame(self, style="App.TFrame")
         action_frame.grid(row=2, column=0, sticky="ew", pady=(0, 8))
+        action_frame.columnconfigure(0, weight=1)
         self.status_var = tk.StringVar(value="Choose a SQLite database to begin.")
         self.status_label = ttk.Label(
             action_frame, textvariable=self.status_var, style="Status.TLabel"
         )
-        self.status_label.pack(side="left")
+        self.status_label.grid(row=0, column=0, sticky="ew")
         self.export_button = ttk.Button(
             action_frame, text="Export JSON", command=self._export_json, state="disabled"
         )
-        self.export_button.pack(side="right")
+        self.export_button.grid(row=0, column=1, sticky="e", padx=(8, 0))
 
         self.notebook = ttk.Notebook(self)
         self.notebook.grid(row=3, column=0, sticky="nsew")
@@ -87,22 +101,25 @@ class SchemaGuardApp(ttk.Frame):
         self.tables_tree.bind("<<TreeviewSelect>>", self._show_table_details)
 
     def _make_tree_tab(self, title: str, columns: tuple[str, ...]) -> ttk.Treeview:
-        frame = ttk.Frame(self.notebook, padding=8)
+        frame = ttk.Frame(self.notebook, padding=8, style="Surface.TFrame")
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
+        frame.rowconfigure(1, weight=0)
         tree = ttk.Treeview(frame, columns=columns, show="headings")
         for column in columns:
             tree.heading(column, text=column.replace("_", " ").title())
-            tree.column(column, width=180, anchor="w")
+            tree.column(column, width=150, minwidth=70, anchor="w", stretch=True)
         tree.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
-        tree.configure(yscrollcommand=scrollbar.set)
+        horizontal = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
+        horizontal.grid(row=1, column=0, sticky="ew", pady=(6, 0))
+        tree.configure(yscrollcommand=scrollbar.set, xscrollcommand=horizontal.set)
         self.notebook.add(frame, text=title)
         return tree
 
     def _make_details_tab(self) -> tk.Text:
-        frame = ttk.Frame(self.notebook, padding=8)
+        frame = ttk.Frame(self.notebook, padding=8, style="Surface.TFrame")
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
         details = tk.Text(
@@ -113,6 +130,9 @@ class SchemaGuardApp(ttk.Frame):
             padx=10,
             pady=10,
             font=("Segoe UI", 10),
+            background="#f9fafb",
+            foreground="#1f2937",
+            insertbackground="#1f2937",
         )
         details.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=details.yview)
