@@ -170,3 +170,16 @@ def test_rejects_malformed_sqlite_file(tmp_path):
     with pytest.raises(InspectionError, match="Unable to inspect SQLite database"):
         DatabaseInspector(path).inspect()
 
+
+def test_inspection_releases_read_only_connection(tmp_path):
+    path = tmp_path / "released.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("CREATE TABLE item (id INTEGER PRIMARY KEY)")
+
+    inspector = DatabaseInspector(path)
+    inspector.inspect()
+    inspector.inspect_integrity()
+    path.unlink()
+    assert not path.exists()
+
