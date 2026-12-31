@@ -1,7 +1,7 @@
 """Deterministic, read-only SQLite schema inspection."""
 
 import sqlite3
-from contextlib import closing
+from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import quote
 
@@ -28,14 +28,27 @@ class DatabaseInspector:
         self.database = Path(database)
 
     def inspect(self) -> InspectionResult:
+        with self._readonly_connection() as connection:
+            return self._inspect_connection(connection)
+
+    def inspect_integrity(self) -> IntegrityResult:
+        """Run SQLite integrity pragmas without inspecting schema or row contents."""
+        with self._readonly_connection() as connection:
+            return self._inspect_integrity(connection)
+
+    @contextmanager
+    def _readonly_connection(self):
         if not self.database.is_file():
             raise InspectionError(f"SQLite database does not exist: {self.database}")
 
         uri = f"file:{quote(str(self.database.resolve()), safe='/')}?mode=ro"
         try:
-            with closing(sqlite3.connect(uri, uri=True)) as connection:
-                connection.row_factory = sqlite3.Row
-                return self._inspect_connection(connection)
+            connection = sqlite3.connect(uri, uri=True)
+            connection.row_factory = sqlite3.Row
+            try:
+                yield connection
+            finally:
+                connection.close()
         except sqlite3.Error as exc:
             raise InspectionError(f"Unable to inspect SQLite database: {exc}") from exc
 

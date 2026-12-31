@@ -48,6 +48,12 @@ def test_discovers_schema_metadata(database):
     assert result.integrity.foreign_key_violations == ()
 
 
+def test_can_run_integrity_checks_without_schema_discovery(database):
+    result = DatabaseInspector(database).inspect_integrity()
+    assert result.passed is True
+    assert result.integrity_check == ("ok",)
+
+
 def test_reports_foreign_key_violations_without_modifying_database(tmp_path):
     path = tmp_path / "invalid.sqlite"
     with closing(sqlite3.connect(path)) as connection:
