@@ -2,6 +2,12 @@
 
 SchemaGuard is a lightweight, privacy-first command-line utility for deterministic, read-only SQLite schema inspection.
 
+## Project status
+
+SchemaGuard is an active open-source MVP. The core inspection workflow is implemented and the project is now being refined incrementally for easier installation, clearer CLI usage, better desktop presentation, and straightforward reuse from Python applications.
+
+Current focus: improving the installation and first-run experience. The next approved development focus is CLI usability and error clarity.
+
 ## Current capabilities
 
 SchemaGuard currently provides:
@@ -82,6 +88,27 @@ python -m schemaguard "$env:TEMP\schemaguard-demo.sqlite"
 ```
 
 The demo contains no real or private data and is safe to use for screenshots and demonstrations.
+
+## Development roadmap
+
+Completed:
+
+- Repository foundation and read-only SQLite inspection.
+- Schema discovery, integrity checks, and deterministic findings.
+- Structured JSON CLI output and optional Tkinter interface.
+- Synthetic demonstration database and GitHub Actions testing.
+- Contributor documentation and installation quick start.
+
+Planned incremental work:
+
+1. Improve CLI usability, help text, output clarity, and invalid-path errors.
+2. Improve the existing Tkinter interface where it provides clear user benefit.
+3. Expand inspection edge-case coverage without introducing speculative warnings.
+4. Improve the reusable Python API and add integration examples.
+5. Address measured reliability or performance issues.
+6. Prepare polished documentation, screenshots, and release guidance.
+
+AI remains optional and is not part of the core roadmap requirements. SchemaGuard will remain local-first, read-only, dependency-light, and usable without accounts or cloud services.
 
 The package uses only the Python standard library at runtime. Install it in editable mode when using the console script:
 
