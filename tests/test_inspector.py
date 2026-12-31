@@ -83,4 +83,18 @@ def test_cli_outputs_structured_json(database, capsys):
     payload = json.loads(capsys.readouterr().out)
     assert payload["tables"][0]["name"] == "authors"
     assert payload["views"][0]["name"] == "book_titles"
+    assert payload["integrity"]["integrity_check"] == ["ok"]
+    assert payload["integrity"]["foreign_key_violations"] == []
+
+
+def test_cli_reports_integrity_failure(database, capsys):
+    with closing(sqlite3.connect(database)) as connection:
+        with connection:
+            connection.execute("PRAGMA foreign_keys = OFF")
+            connection.execute("INSERT INTO books(author_id, edition, title) VALUES (999, 1, 'orphan')")
+
+    assert main([str(database)]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["integrity"]["foreign_key_violations"][0]["table"] == "books"
+    assert payload["integrity"]["foreign_key_violations"][0]["referenced_table"] == "authors"
 
