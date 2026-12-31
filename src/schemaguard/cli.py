@@ -12,12 +12,33 @@ def main(argv: list[str] | None = None) -> int:
         description="Inspect SQLite schema and integrity metadata read-only."
     )
     parser.add_argument("database", help="path to a SQLite database file")
+    parser.add_argument(
+        "--integrity-only",
+        action="store_true",
+        help="run only SQLite integrity checks",
+    )
     args = parser.parse_args(argv)
     try:
-        result = DatabaseInspector(args.database).inspect()
+        inspector = DatabaseInspector(args.database)
+        if args.integrity_only:
+            result = {
+                "database": str(inspector.database),
+                "integrity": inspector.inspect_integrity(),
+            }
+        else:
+            result = inspector.inspect()
     except InspectionError as exc:
         parser.error(str(exc))
-    json.dump(result.to_dict(), sys.stdout, indent=2)
+    payload = result.to_dict() if hasattr(result, "to_dict") else result
+    json.dump(payload, sys.stdout, indent=2, default=_json_default)
     sys.stdout.write("\n")
     return 0
+
+
+def _json_default(value):
+    if hasattr(value, "__dataclass_fields__"):
+        from dataclasses import asdict
+
+        return asdict(value)
+    raise TypeError(f"Object of type {type(value).__name__} is not JSON serializable")
 

@@ -104,3 +104,12 @@ def test_cli_reports_integrity_failure(database, capsys):
     assert payload["integrity"]["foreign_key_violations"][0]["table"] == "books"
     assert payload["integrity"]["foreign_key_violations"][0]["referenced_table"] == "authors"
 
+
+def test_cli_integrity_only_outputs_a_focused_result(database, capsys):
+    assert main([str(database), "--integrity-only"]) == 0
+    payload = json.loads(capsys.readouterr().out)
+    assert payload["database"] == str(database)
+    assert payload["integrity"]["integrity_check"] == ["ok"]
+    assert "tables" not in payload
+    assert "views" not in payload
+

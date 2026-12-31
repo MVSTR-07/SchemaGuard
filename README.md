@@ -20,6 +20,7 @@ It does not execute arbitrary SQL, expose row contents, modify databases, or req
 ```powershell
 python -m pytest
 python -m schemaguard path\to\database.sqlite
+python -m schemaguard path\to\database.sqlite --integrity-only
 ```
 
 The package uses only the Python standard library at runtime. Install it in editable mode when using the console script:
