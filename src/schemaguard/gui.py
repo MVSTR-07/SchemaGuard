@@ -57,6 +57,8 @@ class SchemaGuardApp(ttk.Frame):
         self.integrity_tree = self._make_tree_tab(
             "Integrity", ("category", "table", "details")
         )
+        self.details_text = self._make_details_tab()
+        self.tables_tree.bind("<<TreeviewSelect>>", self._show_table_details)
 
     def _make_tree_tab(self, title: str, columns: tuple[str, ...]) -> ttk.Treeview:
         frame = ttk.Frame(self.notebook, padding=8)
@@ -72,6 +74,18 @@ class SchemaGuardApp(ttk.Frame):
         tree.configure(yscrollcommand=scrollbar.set)
         self.notebook.add(frame, text=title)
         return tree
+
+    def _make_details_tab(self) -> tk.Text:
+        frame = ttk.Frame(self.notebook, padding=8)
+        frame.columnconfigure(0, weight=1)
+        frame.rowconfigure(0, weight=1)
+        details = tk.Text(frame, wrap="word", state="disabled", height=12)
+        details.grid(row=0, column=0, sticky="nsew")
+        scrollbar = ttk.Scrollbar(frame, orient="vertical", command=details.yview)
+        scrollbar.grid(row=0, column=1, sticky="ns")
+        details.configure(yscrollcommand=scrollbar.set)
+        self.notebook.add(frame, text="Details")
+        return details
 
     def _choose_file(self) -> None:
         path = filedialog.askopenfilename(
@@ -127,6 +141,50 @@ class SchemaGuardApp(ttk.Frame):
         tree.delete(*tree.get_children())
         for row in rows:
             tree.insert("", "end", values=row)
+
+    def _show_table_details(self, _event: tk.Event) -> None:
+        if self._result is None:
+            return
+        selected = self.tables_tree.selection()
+        if not selected:
+            return
+        table_name = self.tables_tree.item(selected[0], "values")[0]
+        table = next((item for item in self._result.tables if item.name == table_name), None)
+        if table is None:
+            return
+
+        lines = [f"Table: {table.name}", "", "Columns:"]
+        for column in table.columns:
+            primary_key = (
+                f", primary key position {column.primary_key_position}"
+                if column.primary_key_position
+                else ""
+            )
+            nullability = "NOT NULL" if column.not_null else "nullable"
+            lines.append(f"  - {column.name}: {column.data_type or 'unspecified'} ({nullability}{primary_key})")
+        lines.append("")
+        lines.append("Foreign keys:")
+        if table.foreign_keys:
+            for foreign_key in table.foreign_keys:
+                lines.append(
+                    f"  - {foreign_key.column} -> "
+                    f"{foreign_key.referenced_table}({foreign_key.referenced_column or '*'})"
+                )
+        else:
+            lines.append("  - None")
+        lines.append("")
+        lines.append("Indexes:")
+        if table.indexes:
+            for index in table.indexes:
+                columns = ", ".join(index.columns) or "expression"
+                lines.append(f"  - {index.name}: {columns}")
+        else:
+            lines.append("  - None")
+
+        self.details_text.configure(state="normal")
+        self.details_text.delete("1.0", "end")
+        self.details_text.insert("1.0", "\n".join(lines))
+        self.details_text.configure(state="disabled")
 
     def _export_json(self) -> None:
         if self._result is None:
