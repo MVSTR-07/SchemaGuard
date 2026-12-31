@@ -11,6 +11,7 @@ Milestone 1 provides:
 - column definitions, primary keys, and foreign keys;
 - index metadata; and
 - deterministic SQLite integrity and foreign-key checks; and
+- deterministic schema audit findings; and
 - structured JSON inspection results through the CLI.
 
 It does not execute arbitrary SQL, expose row contents, modify databases, or require AI services. Integrity checks report SQLite's deterministic findings; they do not repair databases.

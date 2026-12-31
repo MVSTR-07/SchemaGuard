@@ -9,6 +9,7 @@ from .model import (
     Column,
     ForeignKey,
     ForeignKeyViolation,
+    Finding,
     Index,
     InspectionResult,
     IntegrityResult,
@@ -73,7 +74,23 @@ class DatabaseInspector:
         return InspectionResult(
             database=str(self.database), tables=tuple(tables), views=tuple(views),
             integrity=self._inspect_integrity(connection),
+            findings=self._audit_tables(tables),
         )
+
+    @staticmethod
+    def _audit_tables(tables: list[Table]) -> tuple[Finding, ...]:
+        findings: list[Finding] = []
+        for table in tables:
+            if not any(column.primary_key_position for column in table.columns):
+                findings.append(
+                    Finding(
+                        code="TABLE_WITHOUT_PRIMARY_KEY",
+                        severity="warning",
+                        table=table.name,
+                        message="Table does not declare a primary key.",
+                    )
+                )
+        return tuple(findings)
 
     @staticmethod
     def _inspect_integrity(connection: sqlite3.Connection) -> IntegrityResult:

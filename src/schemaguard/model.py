@@ -67,6 +67,14 @@ class IntegrityResult:
 
 
 @dataclass(frozen=True)
+class Finding:
+    code: str
+    severity: str
+    table: str
+    message: str
+
+
+@dataclass(frozen=True)
 class InspectionResult:
     database: str
     tables: tuple[Table, ...] = field(default_factory=tuple)
@@ -74,6 +82,7 @@ class InspectionResult:
     integrity: IntegrityResult = field(
         default_factory=lambda: IntegrityResult(("ok",), tuple())
     )
+    findings: tuple[Finding, ...] = field(default_factory=tuple)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

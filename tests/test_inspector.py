@@ -113,3 +113,15 @@ def test_cli_integrity_only_outputs_a_focused_result(database, capsys):
     assert "tables" not in payload
     assert "views" not in payload
 
+
+def test_reports_deterministic_finding_for_table_without_primary_key(tmp_path):
+    path = tmp_path / "audit.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.execute("CREATE TABLE notes (body TEXT NOT NULL)")
+
+    result = DatabaseInspector(path).inspect()
+    assert result.findings[0].code == "TABLE_WITHOUT_PRIMARY_KEY"
+    assert result.findings[0].severity == "warning"
+    assert result.findings[0].table == "notes"
+
