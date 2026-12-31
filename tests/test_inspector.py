@@ -114,6 +114,21 @@ def test_cli_integrity_only_outputs_a_focused_result(database, capsys):
     assert "views" not in payload
 
 
+def test_cli_version(capsys):
+    with pytest.raises(SystemExit) as error:
+        main(["--version"])
+    assert error.value.code == 0
+    assert capsys.readouterr().out.strip() == "SchemaGuard 0.1.0"
+
+
+def test_cli_invalid_database_path(capsys, tmp_path):
+    missing = tmp_path / "missing.sqlite"
+    with pytest.raises(SystemExit) as error:
+        main([str(missing)])
+    assert error.value.code == 2
+    assert "SQLite database does not exist" in capsys.readouterr().err
+
+
 def test_reports_deterministic_finding_for_table_without_primary_key(tmp_path):
     path = tmp_path / "audit.sqlite"
     with closing(sqlite3.connect(path)) as connection:

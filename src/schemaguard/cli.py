@@ -4,14 +4,21 @@ import argparse
 import json
 import sys
 
+from . import __version__
 from .inspector import DatabaseInspector, InspectionError
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Inspect SQLite schema and integrity metadata read-only."
+        description=(
+            "Inspect SQLite schema and integrity metadata without modifying the database."
+        ),
+        epilog="Examples: schemaguard database.sqlite | schemaguard database.sqlite --integrity-only",
     )
     parser.add_argument("database", help="path to a SQLite database file")
+    parser.add_argument(
+        "--version", action="version", version=f"SchemaGuard {__version__}"
+    )
     parser.add_argument(
         "--integrity-only",
         action="store_true",

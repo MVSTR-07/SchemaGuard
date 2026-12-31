@@ -46,6 +46,12 @@ Inspect a database:
 schemaguard path\to\database.sqlite
 ```
 
+Check the installed version:
+
+```powershell
+schemaguard --version
+```
+
 Run only the integrity checks:
 
 ```powershell
