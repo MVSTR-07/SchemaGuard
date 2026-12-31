@@ -49,10 +49,31 @@ class View:
 
 
 @dataclass(frozen=True)
+class ForeignKeyViolation:
+    table: str
+    rowid: int | None
+    referenced_table: str
+    foreign_key_id: int
+
+
+@dataclass(frozen=True)
+class IntegrityResult:
+    integrity_check: tuple[str, ...]
+    foreign_key_violations: tuple[ForeignKeyViolation, ...]
+
+    @property
+    def passed(self) -> bool:
+        return self.integrity_check == ("ok",) and not self.foreign_key_violations
+
+
+@dataclass(frozen=True)
 class InspectionResult:
     database: str
     tables: tuple[Table, ...] = field(default_factory=tuple)
     views: tuple[View, ...] = field(default_factory=tuple)
+    integrity: IntegrityResult = field(
+        default_factory=lambda: IntegrityResult(("ok",), tuple())
+    )
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

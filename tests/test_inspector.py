@@ -43,6 +43,32 @@ def test_discovers_schema_metadata(database):
     assert books.foreign_keys[0].referenced_table == "authors"
     assert books.foreign_keys[0].on_delete == "CASCADE"
     assert any(index.name == "books_title_idx" and index.columns == ("title",) for index in books.indexes)
+    assert result.integrity.passed is True
+    assert result.integrity.integrity_check == ("ok",)
+    assert result.integrity.foreign_key_violations == ()
+
+
+def test_reports_foreign_key_violations_without_modifying_database(tmp_path):
+    path = tmp_path / "invalid.sqlite"
+    with closing(sqlite3.connect(path)) as connection:
+        with connection:
+            connection.executescript(
+                """
+                PRAGMA foreign_keys = OFF;
+                CREATE TABLE parent (id INTEGER PRIMARY KEY);
+                CREATE TABLE child (parent_id INTEGER REFERENCES parent(id));
+                INSERT INTO child VALUES (999);
+                """
+            )
+
+    result = DatabaseInspector(path).inspect()
+    assert result.integrity.passed is False
+    assert result.integrity.integrity_check == ("ok",)
+    assert result.integrity.foreign_key_violations[0].table == "child"
+    assert result.integrity.foreign_key_violations[0].referenced_table == "parent"
+
+    with closing(sqlite3.connect(path)) as connection:
+        assert connection.execute("SELECT COUNT(*) FROM child").fetchone()[0] == 1
 
 
 def test_missing_database_is_rejected_without_creating_file(tmp_path):

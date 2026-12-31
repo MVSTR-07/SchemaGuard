@@ -5,7 +5,16 @@ from contextlib import closing
 from pathlib import Path
 from urllib.parse import quote
 
-from .model import Column, ForeignKey, Index, InspectionResult, Table, View
+from .model import (
+    Column,
+    ForeignKey,
+    ForeignKeyViolation,
+    Index,
+    InspectionResult,
+    IntegrityResult,
+    Table,
+    View,
+)
 
 
 class InspectionError(RuntimeError):
@@ -49,7 +58,25 @@ class DatabaseInspector:
             tables.append(self._inspect_table(connection, obj["name"]))
 
         return InspectionResult(
-            database=str(self.database), tables=tuple(tables), views=tuple(views)
+            database=str(self.database), tables=tuple(tables), views=tuple(views),
+            integrity=self._inspect_integrity(connection),
+        )
+
+    @staticmethod
+    def _inspect_integrity(connection: sqlite3.Connection) -> IntegrityResult:
+        integrity_check = tuple(
+            row[0] for row in connection.execute("PRAGMA integrity_check")
+        )
+        foreign_key_violations = tuple(
+            ForeignKeyViolation(
+                table=row["table"], rowid=row["rowid"],
+                referenced_table=row["parent"], foreign_key_id=row["fkid"],
+            )
+            for row in connection.execute("PRAGMA foreign_key_check")
+        )
+        return IntegrityResult(
+            integrity_check=integrity_check,
+            foreign_key_violations=foreign_key_violations,
         )
 
     def _inspect_table(self, connection: sqlite3.Connection, name: str) -> Table:

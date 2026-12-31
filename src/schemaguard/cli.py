@@ -8,7 +8,9 @@ from .inspector import DatabaseInspector, InspectionError
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description="Inspect SQLite schema metadata read-only.")
+    parser = argparse.ArgumentParser(
+        description="Inspect SQLite schema and integrity metadata read-only."
+    )
     parser.add_argument("database", help="path to a SQLite database file")
     args = parser.parse_args(argv)
     try:
