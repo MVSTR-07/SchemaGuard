@@ -27,6 +27,17 @@ python -m schemaguard path\to\database.sqlite
 python -m schemaguard path\to\database.sqlite --integrity-only
 ```
 
+## Proof-of-concept demo
+
+Create a synthetic database containing tables, a view, keys, indexes, a deliberate foreign-key violation, and a table without a primary key:
+
+```powershell
+python examples\create_demo_database.py "$env:TEMP\schemaguard-demo.sqlite"
+python -m schemaguard "$env:TEMP\schemaguard-demo.sqlite"
+```
+
+The demo contains no real or private data and is safe to use for screenshots and demonstrations.
+
 The package uses only the Python standard library at runtime. Install it in editable mode when using the console script:
 
 ```powershell
