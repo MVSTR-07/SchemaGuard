@@ -27,6 +27,26 @@ python -m schemaguard path\to\database.sqlite
 python -m schemaguard path\to\database.sqlite --integrity-only
 ```
 
+### Optional visual interface
+
+If you want a visual representation of the inspection results, SchemaGuard includes an optional Tkinter desktop interface. The core CLI and inspection library remain fully usable without it.
+
+Tkinter is included with standard Python on Windows and macOS. On some Linux distributions, install the system package `python3-tk`.
+
+Run the GUI with:
+
+```powershell
+python -m schemaguard.gui
+```
+
+Or, after installing SchemaGuard, use:
+
+```powershell
+schemaguard-gui
+```
+
+The GUI is read-only and does not display database row contents by default.
+
 ## Proof-of-concept demo
 
 Create a synthetic database containing tables, a view, keys, indexes, a deliberate foreign-key violation, and a table without a primary key:

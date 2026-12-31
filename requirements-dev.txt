@@ -1,0 +1,6 @@
+# Development and test dependencies only.
+pytest>=8
+
+# Optional visual interface:
+# Tkinter is included with standard Python on Windows and macOS.
+# On some Linux distributions, install the OS package (for example, python3-tk).
