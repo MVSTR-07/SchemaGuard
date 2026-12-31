@@ -2,17 +2,20 @@
 
 SchemaGuard is a lightweight, privacy-first command-line utility for deterministic, read-only SQLite schema inspection.
 
-## Milestone 1
+## Current capabilities
 
-Milestone 1 provides:
+SchemaGuard currently provides:
 
 - read-only SQLite connectivity;
 - discovery of user tables and views;
 - column definitions, primary keys, and foreign keys;
-- index metadata; and
-- deterministic SQLite integrity and foreign-key checks; and
-- deterministic schema audit findings; and
-- structured JSON inspection results through the CLI.
+- index metadata;
+- deterministic SQLite integrity and foreign-key checks;
+- deterministic schema audit findings;
+- structured JSON inspection results through the CLI; and
+- an integrity-only CLI mode for focused checks.
+
+Automated tests run through GitHub Actions on Python 3.12 and 3.13.
 
 It does not execute arbitrary SQL, expose row contents, modify databases, or require AI services. Integrity checks report SQLite's deterministic findings; they do not repair databases.
 
