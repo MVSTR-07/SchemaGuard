@@ -20,14 +20,37 @@ class SchemaGuardApp(ttk.Frame):
         self.master.title("SchemaGuard - SQLite Inspector")
         self.master.minsize(900, 600)
         self._result = None
+        self._configure_style()
         self._build_widgets()
+
+    def _configure_style(self) -> None:
+        style = ttk.Style(self.master)
+        if "clam" in style.theme_names():
+            style.theme_use("clam")
+        style.configure("Header.TLabel", font=("Segoe UI", 18, "bold"))
+        style.configure("Subtitle.TLabel", foreground="#5f6368")
+        style.configure("Status.TLabel", padding=(8, 5), foreground="#1f2937")
+        style.configure("Success.Status.TLabel", padding=(8, 5), foreground="#137333")
+        style.configure("Warning.Status.TLabel", padding=(8, 5), foreground="#9a6700")
+        style.configure("Error.Status.TLabel", padding=(8, 5), foreground="#b3261e")
+        style.configure("Treeview", rowheight=28)
+        style.configure("Treeview.Heading", font=("Segoe UI", 10, "bold"))
 
     def _build_widgets(self) -> None:
         self.columnconfigure(0, weight=1)
-        self.rowconfigure(2, weight=1)
+        self.rowconfigure(3, weight=1)
+
+        header = ttk.Frame(self)
+        header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
+        ttk.Label(header, text="SchemaGuard", style="Header.TLabel").pack(anchor="w")
+        ttk.Label(
+            header,
+            text="Read-only SQLite schema inspection and diagnostics",
+            style="Subtitle.TLabel",
+        ).pack(anchor="w", pady=(2, 0))
 
         path_frame = ttk.Frame(self)
-        path_frame.grid(row=0, column=0, sticky="ew", pady=(0, 8))
+        path_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         path_frame.columnconfigure(0, weight=1)
         self.path_var = tk.StringVar()
         ttk.Entry(path_frame, textvariable=self.path_var).grid(
@@ -39,16 +62,19 @@ class SchemaGuardApp(ttk.Frame):
         ttk.Button(path_frame, text="Inspect", command=self._inspect).grid(row=0, column=2)
 
         action_frame = ttk.Frame(self)
-        action_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
+        action_frame.grid(row=2, column=0, sticky="ew", pady=(0, 8))
         self.status_var = tk.StringVar(value="Choose a SQLite database to begin.")
-        ttk.Label(action_frame, textvariable=self.status_var).pack(side="left")
+        self.status_label = ttk.Label(
+            action_frame, textvariable=self.status_var, style="Status.TLabel"
+        )
+        self.status_label.pack(side="left")
         self.export_button = ttk.Button(
             action_frame, text="Export JSON", command=self._export_json, state="disabled"
         )
         self.export_button.pack(side="right")
 
         self.notebook = ttk.Notebook(self)
-        self.notebook.grid(row=2, column=0, sticky="nsew")
+        self.notebook.grid(row=3, column=0, sticky="nsew")
         self.tables_tree = self._make_tree_tab("Tables", ("name", "columns", "indexes"))
         self.views_tree = self._make_tree_tab("Views", ("name",))
         self.findings_tree = self._make_tree_tab(
@@ -79,7 +105,15 @@ class SchemaGuardApp(ttk.Frame):
         frame = ttk.Frame(self.notebook, padding=8)
         frame.columnconfigure(0, weight=1)
         frame.rowconfigure(0, weight=1)
-        details = tk.Text(frame, wrap="word", state="disabled", height=12)
+        details = tk.Text(
+            frame,
+            wrap="word",
+            state="disabled",
+            height=12,
+            padx=10,
+            pady=10,
+            font=("Segoe UI", 10),
+        )
         details.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=details.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
@@ -102,7 +136,7 @@ class SchemaGuardApp(ttk.Frame):
         try:
             self._result = DatabaseInspector(self.path_var.get()).inspect()
         except InspectionError as exc:
-            self.status_var.set("Inspection failed")
+            self._set_status("Inspection failed", "error")
             messagebox.showerror("SchemaGuard inspection failed", str(exc))
             return
 
@@ -128,13 +162,29 @@ class SchemaGuardApp(ttk.Frame):
             for violation in self._result.integrity.foreign_key_violations
         )
         self._refresh_tree(self.integrity_tree, integrity_rows)
+        table_rows = self.tables_tree.get_children()
+        if table_rows:
+            self.tables_tree.selection_set(table_rows[0])
+            self.tables_tree.focus(table_rows[0])
+            self._show_table_details(None)
         if self._result.integrity.passed and not self._result.findings:
-            self.status_var.set("Inspection complete - no findings")
+            self._set_status("Inspection complete - no findings", "success")
         elif self._result.integrity.passed:
-            self.status_var.set(f"Inspection complete - {len(self._result.findings)} finding(s)")
+            self._set_status(
+                f"Inspection complete - {len(self._result.findings)} finding(s)", "warning"
+            )
         else:
-            self.status_var.set("Inspection complete - integrity issues found")
+            self._set_status("Inspection complete - integrity issues found", "error")
         self.export_button.configure(state="normal")
+
+    def _set_status(self, message: str, tone: str = "default") -> None:
+        self.status_var.set(message)
+        style = {
+            "success": "Success.Status.TLabel",
+            "warning": "Warning.Status.TLabel",
+            "error": "Error.Status.TLabel",
+        }.get(tone, "Status.TLabel")
+        self.status_label.configure(style=style)
 
     @staticmethod
     def _refresh_tree(tree: ttk.Treeview, rows: list[tuple[object, ...]]) -> None:
