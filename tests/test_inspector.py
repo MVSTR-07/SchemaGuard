@@ -120,6 +120,16 @@ def test_cli_integrity_only_outputs_a_focused_result(database, capsys):
     assert "views" not in payload
 
 
+def test_cli_summary_outputs_readable_overview(database, capsys):
+    assert main([str(database), "--summary"]) == 0
+    output = capsys.readouterr().out
+    assert "SchemaGuard inspection" in output
+    assert "Tables: 2" in output
+    assert "Views: 1" in output
+    assert "Integrity: PASS" in output
+    assert "Findings: 0" in output
+
+
 def test_cli_version(capsys):
     with pytest.raises(SystemExit) as error:
         main(["--version"])

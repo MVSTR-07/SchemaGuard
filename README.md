@@ -60,6 +60,12 @@ Run only the integrity checks:
 schemaguard path\to\database.sqlite --integrity-only
 ```
 
+For a concise human-readable overview:
+
+```powershell
+schemaguard path\to\database.sqlite --summary
+```
+
 Run the automated tests:
 
 ```powershell
