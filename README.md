@@ -84,6 +84,27 @@ schemaguard-gui
 
 The GUI is read-only and does not display database row contents by default.
 
+## Python API
+
+SchemaGuard can also be reused from another Python application:
+
+```python
+from schemaguard import DatabaseInspector
+
+result = DatabaseInspector("path/to/database.sqlite").inspect()
+
+for table in result.tables:
+    print(table.name, [column.name for column in table.columns])
+
+for finding in result.findings:
+    print(f"{finding.severity}: {finding.message}")
+
+if not result.integrity.passed:
+    print("Integrity issues found")
+```
+
+The returned dataclasses contain deterministic metadata and findings. The inspector does not modify the database or require AI services.
+
 ## Proof-of-concept demo
 
 Create a synthetic database containing tables, a view, keys, indexes, a deliberate foreign-key violation, and a table without a primary key:

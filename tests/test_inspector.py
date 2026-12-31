@@ -5,6 +5,7 @@ from contextlib import closing
 import pytest
 
 from schemaguard.cli import main
+from schemaguard import DatabaseInspector as PublicDatabaseInspector, InspectionResult
 from schemaguard.inspector import DatabaseInspector, InspectionError
 
 
@@ -46,6 +47,11 @@ def test_discovers_schema_metadata(database):
     assert result.integrity.passed is True
     assert result.integrity.integrity_check == ("ok",)
     assert result.integrity.foreign_key_violations == ()
+
+
+def test_public_package_exports_reusable_inspection_types():
+    assert PublicDatabaseInspector is DatabaseInspector
+    assert InspectionResult.__name__ == "InspectionResult"
 
 
 def test_can_run_integrity_checks_without_schema_discovery(database):
