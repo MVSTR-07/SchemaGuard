@@ -20,40 +20,46 @@ class SchemaGuardApp(ttk.Frame):
         self.master.geometry("980x680")
         self.master.minsize(640, 460)
         self.master.resizable(True, True)
+        self.master.configure(background="#d9dde2")
         self._result = None
         self._configure_style()
         self._build_widgets()
 
     def _configure_style(self) -> None:
         style = ttk.Style(self.master)
-        if "clam" in style.theme_names():
+        if "vista" in style.theme_names():
+            style.theme_use("vista")
+        elif "clam" in style.theme_names():
             style.theme_use("clam")
-        background = "#e5e7eb"
-        surface = "#f3f4f6"
+        background = "#d9dde2"
+        surface = "#f5f6f7"
+        header = "#3f4b56"
         text = "#1f2937"
         muted = "#5f6368"
-        self.master.configure(background=background)
         style.configure("App.TFrame", background=background)
+        style.configure("Header.TFrame", background=header)
+        style.configure("Header.TLabel", background=header, foreground="#ffffff", font=("Segoe UI", 18, "bold"))
+        style.configure("Subtitle.TLabel", background=header, foreground="#dbe3ea")
         style.configure("Surface.TFrame", background=surface)
-        style.configure("Header.TLabel", background=background, foreground=text, font=("Segoe UI", 18, "bold"))
-        style.configure("Subtitle.TLabel", background=background, foreground=muted)
         style.configure("Status.TLabel", background=background, foreground=text, padding=(8, 5))
         style.configure("Success.Status.TLabel", background=background, foreground="#137333", padding=(8, 5))
         style.configure("Warning.Status.TLabel", background=background, foreground="#9a6700", padding=(8, 5))
         style.configure("Error.Status.TLabel", background=background, foreground="#b3261e", padding=(8, 5))
-        style.configure("TButton", padding=(10, 6))
-        style.configure("TNotebook", background=background, borderwidth=0)
-        style.configure("TNotebook.Tab", padding=(12, 7))
-        style.configure("Treeview", background=surface, fieldbackground=surface, foreground=text, rowheight=28)
+        style.configure("TButton", padding=(10, 5))
+        style.configure("TNotebook", background=surface, borderwidth=0)
+        style.configure("TNotebook.Tab", padding=(14, 7))
+        style.configure("Treeview", background="#ffffff", fieldbackground="#ffffff", foreground=text, rowheight=28)
         style.map("Treeview", background=[("selected", "#c7d2fe")], foreground=[("selected", text)])
-        style.configure("Treeview.Heading", background="#d1d5db", foreground=text, font=("Segoe UI", 10, "bold"))
+        style.configure("Treeview.Heading", background="#e2e6ea", foreground=text, font=("Segoe UI", 10, "bold"))
+        style.configure("TLabelframe", background=background)
+        style.configure("TLabelframe.Label", background=background, foreground=text, font=("Segoe UI", 9, "bold"))
 
     def _build_widgets(self) -> None:
         self.columnconfigure(0, weight=1)
         self.rowconfigure(3, weight=1)
 
         self.configure(style="App.TFrame")
-        header = ttk.Frame(self, style="App.TFrame")
+        header = ttk.Frame(self, style="Header.TFrame", padding=(16, 12))
         header.grid(row=0, column=0, sticky="ew", pady=(0, 12))
         ttk.Label(header, text="SchemaGuard", style="Header.TLabel").pack(anchor="w")
         ttk.Label(
@@ -62,7 +68,7 @@ class SchemaGuardApp(ttk.Frame):
             style="Subtitle.TLabel",
         ).pack(anchor="w", pady=(2, 0))
 
-        path_frame = ttk.Frame(self, style="App.TFrame")
+        path_frame = ttk.LabelFrame(self, text="Database", padding=(10, 8))
         path_frame.grid(row=1, column=0, sticky="ew", pady=(0, 8))
         path_frame.columnconfigure(0, weight=1, minsize=120)
         self.path_var = tk.StringVar()
@@ -87,8 +93,12 @@ class SchemaGuardApp(ttk.Frame):
         )
         self.export_button.grid(row=0, column=1, sticky="e", padx=(8, 0))
 
-        self.notebook = ttk.Notebook(self)
-        self.notebook.grid(row=3, column=0, sticky="nsew")
+        results_frame = ttk.LabelFrame(self, text="Inspection results", padding=(6, 6))
+        results_frame.grid(row=3, column=0, sticky="nsew")
+        results_frame.columnconfigure(0, weight=1)
+        results_frame.rowconfigure(0, weight=1)
+        self.notebook = ttk.Notebook(results_frame)
+        self.notebook.grid(row=0, column=0, sticky="nsew")
         self.tables_tree = self._make_tree_tab("Tables", ("name", "columns", "indexes"))
         self.views_tree = self._make_tree_tab("Views", ("name",))
         self.findings_tree = self._make_tree_tab(
@@ -99,6 +109,10 @@ class SchemaGuardApp(ttk.Frame):
         )
         self.details_text = self._make_details_tab()
         self.tables_tree.bind("<<TreeviewSelect>>", self._show_table_details)
+        self._refresh_tree(self.tables_tree, [], "Choose a database and click Inspect.")
+        self._refresh_tree(self.views_tree, [], "No views to display yet.")
+        self._refresh_tree(self.findings_tree, [], "No findings to display yet.")
+        self._refresh_tree(self.integrity_tree, [], "Run an inspection to check integrity.")
 
     def _make_tree_tab(self, title: str, columns: tuple[str, ...]) -> ttk.Treeview:
         frame = ttk.Frame(self.notebook, padding=8, style="Surface.TFrame")
@@ -112,9 +126,7 @@ class SchemaGuardApp(ttk.Frame):
         tree.grid(row=0, column=0, sticky="nsew")
         scrollbar = ttk.Scrollbar(frame, orient="vertical", command=tree.yview)
         scrollbar.grid(row=0, column=1, sticky="ns")
-        horizontal = ttk.Scrollbar(frame, orient="horizontal", command=tree.xview)
-        horizontal.grid(row=1, column=0, sticky="ew", pady=(6, 0))
-        tree.configure(yscrollcommand=scrollbar.set, xscrollcommand=horizontal.set)
+        tree.configure(yscrollcommand=scrollbar.set)
         self.notebook.add(frame, text=title)
         return tree
 
@@ -207,9 +219,14 @@ class SchemaGuardApp(ttk.Frame):
         self.status_label.configure(style=style)
 
     @staticmethod
-    def _refresh_tree(tree: ttk.Treeview, rows: list[tuple[object, ...]]) -> None:
+    def _refresh_tree(
+        tree: ttk.Treeview,
+        rows: list[tuple[object, ...]],
+        empty_message: str = "No results.",
+    ) -> None:
         tree.delete(*tree.get_children())
-        for row in rows:
+        display_rows = rows or [(empty_message, *([""] * (len(tree["columns"]) - 1)))]
+        for row in display_rows:
             tree.insert("", "end", values=row)
 
     def _show_table_details(self, _event: tk.Event) -> None:
