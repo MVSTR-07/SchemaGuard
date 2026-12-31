@@ -1,0 +1,29 @@
+# SchemaGuard
+
+SchemaGuard is a lightweight, privacy-first command-line utility for deterministic, read-only SQLite schema inspection.
+
+## Milestone 1
+
+Milestone 1 provides:
+
+- read-only SQLite connectivity;
+- discovery of user tables and views;
+- column definitions, primary keys, and foreign keys;
+- index metadata; and
+- structured JSON inspection results through the CLI.
+
+It does not execute arbitrary SQL, inspect row contents, modify databases, or require AI services.
+
+## Development
+
+```powershell
+python -m pytest
+python -m schemaguard path\to\database.sqlite
+```
+
+The package uses only the Python standard library at runtime. Install it in editable mode when using the console script:
+
+```powershell
+python -m pip install -e .
+```
+
